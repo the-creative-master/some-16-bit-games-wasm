@@ -13,11 +13,15 @@
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   let art={},coins=[],api=null,running=false,camera=0,score=0,lastTime=0,elapsed=0,facing=1;
   const goalX=3030;
+  // Single-file builds inject embedded assets via window.__GAME_ASSETS__; the
+  // multi-file development version simply falls back to the relative paths.
+  const EMBED=window.__GAME_ASSETS__||{};
+  const asset=(key,file)=>EMBED[key]||file;
   function loadSvg(path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Could not load "+path));img.src=path;});}
   async function loadArt(){
     const [player,coin,tiles,background,flag]=await Promise.all([
-      loadSvg("assets/player.svg"),loadSvg("assets/coin.svg"),loadSvg("assets/tiles.svg"),
-      loadSvg("assets/background.svg"),loadSvg("assets/flag.svg")
+      loadSvg(asset("player","assets/player.svg")),loadSvg(asset("coin","assets/coin.svg")),loadSvg(asset("tiles","assets/tiles.svg")),
+      loadSvg(asset("background","assets/background.svg")),loadSvg(asset("flag","assets/flag.svg"))
     ]);
     art={player,coin,tiles,background,flag};
   }
@@ -106,10 +110,15 @@
       await loadArt();
       let result;
       try{
-        const wasmResponse=await fetch("src/game.wasm");
-        if(!wasmResponse.ok)throw new Error("Precompiled WASM unavailable ("+wasmResponse.status+").");
-        result=await WebAssembly.instantiate(await wasmResponse.arrayBuffer(),{});
-        status.textContent="SVG art loaded · precompiled WebAssembly loaded";
+        if(EMBED.wasm){
+          result=await WebAssembly.instantiate(Uint8Array.from(atob(EMBED.wasm),ch=>ch.charCodeAt(0)),{});
+          status.textContent="SVG art loaded · embedded WebAssembly binary";
+        }else{
+          const wasmResponse=await fetch("src/game.wasm");
+          if(!wasmResponse.ok)throw new Error("Precompiled WASM unavailable ("+wasmResponse.status+").");
+          result=await WebAssembly.instantiate(await wasmResponse.arrayBuffer(),{});
+          status.textContent="SVG art loaded · precompiled WebAssembly loaded";
+        }
       }catch(wasmError){
         if(typeof WabtModule!=="function")throw new Error("Could not load src/game.wasm and the WAT fallback compiler is unavailable: "+wasmError.message);
         const wabt=await WabtModule(),watResponse=await fetch("src/game.wat");

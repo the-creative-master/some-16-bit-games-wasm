@@ -1,0 +1,23 @@
+{
+  "name": "some-16-bit-games-wasm",
+  "version": "1.0.0",
+  "description": "Two 16-bit-style browser games (platformer + flappy) with physics cores written in WebAssembly Text Format (WAT) and hand-coded SVG artwork.",
+  "private": true,
+  "scripts": {
+    "build": "python3 tools/build_single.py",
+    "build:wasm": "node tools/wat2wasm.js flappy/src/game.wat",
+    "test": "node tools/smoke_test.js WebPlatformer.html && node tools/smoke_test.js FlappyFlyer.html && node tools/smoke_test.js index.html && node tools/smoke_test.js flappy/index.html && node tools/test_flappy_wasm.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/the-creative-master/some-16-bit-games-wasm.git"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "bugs": {
+    "url": "https://github.com/the-creative-master/some-16-bit-games-wasm/issues"
+  },
+  "homepage": "https://github.com/the-creative-master/some-16-bit-games-wasm#readme",
+  "devDependencies": {
+    "wabt": "^1.0.39"
+  }
+}

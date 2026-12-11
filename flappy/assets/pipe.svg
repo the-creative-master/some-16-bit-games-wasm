@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="480" viewBox="0 0 76 480" shape-rendering="crispEdges">
+  <!-- Flappy Flyer pipe segment. The cap band (rows 0-33) belongs at the
+       gap-facing end: the game draws it as-is for the lower pipe and
+       vertically flipped for the upper pipe, cropping to the needed height. -->
+  <rect x="4" y="0" width="68" height="480" fill="#58c93f"/>
+  <rect x="7" y="0" width="10" height="480" fill="#8fe86a"/>
+  <rect x="62" y="0" width="10" height="480" fill="#3a9c2b"/>
+  <rect x="0" y="0" width="4" height="480" fill="#14350f"/>
+  <rect x="72" y="0" width="4" height="480" fill="#14350f"/>
+  <!-- cap: top edge + divider -->
+  <rect x="0" y="0" width="76" height="4" fill="#14350f"/>
+  <rect x="0" y="30" width="76" height="4" fill="#14350f"/>
+  <rect x="4" y="4" width="68" height="2" fill="#6fd94f"/>
+</svg>
