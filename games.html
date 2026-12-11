@@ -3,52 +3,140 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#0b1220">
   <meta name="description" content="Pick a 16-bit WebAssembly game: WebPlatformer or Flappy Flyer.">
-  <title>16-Bit WASM Games — Pick a game</title>
-  <link rel="stylesheet" href="style.css">
+  <title>16-Bit WASM Games — Select Game</title>
   <style>
-    .game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:26px}
-    .game-card{display:block;padding:26px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#17263a,#101a2a);color:var(--text);text-decoration:none;box-shadow:0 24px 80px #0005;transition:transform .15s,border-color .15s}
-    .game-card:hover{transform:translateY(-3px);border-color:#3f5a7a}
-    .game-card h2{margin:8px 0 6px;font-size:24px;letter-spacing:-.5px;line-height:1.2}
-    .game-card p:not(.eyebrow){color:#b6c7d9;margin:0}
-    .card-tag{display:inline-block;margin-top:16px;padding:7px 14px;border-radius:8px;background:var(--mint);color:#10251d;font-size:11px;font-weight:850;letter-spacing:.8px}
-    .sub-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:24px;font-size:11px;letter-spacing:.6px;color:var(--muted);font-weight:800}
-    .sub-links a{color:var(--mint);text-decoration:none;font-weight:800}
-    .sub-links a:hover{text-decoration:underline}
+    :root{
+      --bg:#0b1220;--bg2:#0e1728;--panel:#14243a;--ink:#eef5ff;--muted:#9aacc3;
+      --mint:#83f0b2;--gold:#ffd23e;--shadow:#05080f;
+    }
+    *{box-sizing:border-box}
+    html{background:var(--bg)}
+    body{
+      margin:0;min-height:100vh;color:var(--ink);
+      font:700 15px/1.6 "Courier New",ui-monospace,Menlo,monospace;
+      text-transform:uppercase;letter-spacing:.5px;
+      background-color:var(--bg);
+      background-image:
+        linear-gradient(45deg,var(--bg2) 25%,transparent 25%,transparent 75%,var(--bg2) 75%),
+        linear-gradient(45deg,var(--bg2) 25%,transparent 25%,transparent 75%,var(--bg2) 75%);
+      background-size:16px 16px;
+      background-position:0 0,8px 8px;
+    }
+    /* CRT scanlines */
+    body::after{
+      content:"";position:fixed;inset:0;z-index:99;pointer-events:none;
+      background:repeating-linear-gradient(0deg,rgba(0,0,0,.20) 0 2px,transparent 2px 5px);
+    }
+    .shell{width:min(1060px,calc(100% - 28px));margin:0 auto;padding:0 0 44px}
+    .topbar{
+      display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;
+      padding:18px 0 14px;border-bottom:4px solid var(--ink);
+      text-shadow:2px 2px 0 var(--shadow);
+    }
+    .brand{display:flex;align-items:center;gap:11px;color:var(--mint);text-decoration:none;font-weight:700;letter-spacing:1px}
+    .brand-mark{
+      display:grid;place-items:center;width:30px;height:30px;
+      background:var(--mint);color:#08130d;box-shadow:3px 3px 0 var(--shadow);font-size:17px;
+    }
+    .engine{font-size:11px;letter-spacing:2px;color:var(--muted);display:flex;align-items:center;gap:8px}
+    .engine .dot{width:8px;height:8px;background:var(--mint);box-shadow:0 0 10px var(--mint);animation:blink 1.2s steps(2,start) infinite}
+    .hero{margin-top:34px;text-align:center}
+    .hero img{width:100%;max-width:816px;height:auto;image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
+    .select{margin:20px 0 0;font-size:14px;letter-spacing:3px;color:var(--muted)}
+    .cursor{color:var(--mint);animation:blink .9s steps(2,start) infinite}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:24px;margin-top:34px}
+    .card{
+      position:relative;display:flex;flex-direction:column;gap:8px;
+      padding:24px 22px 22px;background:var(--panel);
+      border:4px solid var(--ink);box-shadow:8px 8px 0 var(--shadow);
+      text-decoration:none;color:var(--ink);
+      transition:transform .08s,box-shadow .08s;
+    }
+    .card:hover,.card:focus-visible{transform:translate(-3px,-3px);box-shadow:11px 11px 0 var(--shadow);outline:none}
+    .card:active{transform:translate(5px,5px);box-shadow:2px 2px 0 var(--shadow)}
+    .badge{
+      position:absolute;top:-14px;right:14px;padding:4px 10px;font-size:11px;letter-spacing:2px;
+      background:var(--ink);color:#0b1220;box-shadow:3px 3px 0 var(--shadow);
+    }
+    .sprite{height:86px;display:flex;align-items:flex-end;justify-content:center;gap:18px}
+    .sprite img{image-rendering:pixelated;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.5))}
+    .card h2{margin:8px 0 0;font-size:21px;line-height:1.25;letter-spacing:1px;text-shadow:2px 2px 0 var(--shadow)}
+    .level{font-size:12px;letter-spacing:3px}
+    .card--plat .level{color:var(--mint)}
+    .card--flap .level{color:var(--gold)}
+    .blurb{margin:2px 0 0;font-size:12.5px;line-height:1.7;color:#b6c7d9}
+    .play{
+      margin-top:auto;align-self:flex-start;padding:11px 18px;font:inherit;font-size:13px;letter-spacing:2px;
+      color:#08130d;box-shadow:4px 4px 0 var(--shadow);
+    }
+    .card--plat .play{background:var(--mint)}
+    .card--flap .play{background:var(--gold);color:#2a1d05}
+    .singles{
+      margin-top:26px;padding:14px 16px;border:2px dashed #50627a;
+      font-size:11.5px;letter-spacing:1.5px;color:var(--muted);
+      display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;
+    }
+    .singles a{color:var(--mint);text-decoration:none}
+    .singles a:hover{text-decoration:underline}
+    .foot{
+      display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 18px;
+      margin-top:30px;padding-top:16px;border-top:4px solid var(--ink);
+      font-size:11px;letter-spacing:2px;color:var(--muted);
+    }
+    .coin{color:var(--gold);animation:blink 1.4s steps(2,start) infinite}
+    @keyframes blink{50%{opacity:0}}
+    @media (prefers-reduced-motion:reduce){.cursor,.coin,.engine .dot{animation:none}}
+    @media (max-width:560px){
+      .hero{margin-top:24px}
+      .grid{gap:30px}
+      .card{box-shadow:6px 6px 0 var(--shadow)}
+    }
   </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="games.html"> <span class="brand-mark">W</span> 16-Bit WASM Games</a>
-      <span class="engine-tag"><span class="dot"></span> WEBASSEMBLY ARCADE</span>
+      <a class="brand" href="games.html"><span class="brand-mark">W</span> 16-Bit WASM Games</a>
+      <span class="engine"><span class="dot"></span> WebAssembly Arcade</span>
     </header>
-    <section>
-      <p class="eyebrow" style="margin-top:34px">PICK A GAME</p>
-      <h1>Two games, zero build steps</h1>
-      <div class="game-grid">
-        <a class="game-card" href="index.html">
-          <p class="eyebrow">16-BIT ADVENTURE</p>
-          <h2>WebPlatformer — Greenlight Valley</h2>
-          <p>Run, jump, collect coins, and reach the flag. Physics in WebAssembly, art in hand-coded SVG.</p>
-          <span class="card-tag">PLAY →</span>
-        </a>
-        <a class="game-card" href="flappy/index.html">
-          <p class="eyebrow">16-BIT FLIGHT</p>
-          <h2>Flappy Flyer — Copper Canyon</h2>
-          <p>One tap, one flap. Thread the pipes and beat your best score. Physics in WebAssembly.</p>
-          <span class="card-tag">PLAY →</span>
-        </a>
-      </div>
-      <div class="sub-links">
-        <span>SINGLE-FILE BUILDS — OPEN DIRECTLY, WORK OFFLINE:</span>
-        <a href="WebPlatformer.html">WebPlatformer.html ↓</a>
-        <a href="FlappyFlyer.html">FlappyFlyer.html ↓</a>
-      </div>
+
+    <section class="hero">
+      <img src="assets/menu-title.svg" alt="16-Bit WASM Games" width="816" height="64">
+      <p class="select">&#9654; Select your game <span class="cursor">_</span></p>
     </section>
-    <footer><span>16-Bit WASM Games</span><span>Physics: WAT → WebAssembly · Rendering: Canvas 2D</span></footer>
+
+    <section class="grid">
+      <a class="card card--plat" href="index.html">
+        <span class="badge">Game 1</span>
+        <span class="sprite"><img src="assets/player.svg" alt="" width="60" height="80"></span>
+        <h2>WebPlatformer</h2>
+        <span class="level">&#9679; Greenlight Valley</span>
+        <p class="blurb">Run, jump, grab the coins, and reach the flag. Physics in WebAssembly.</p>
+        <span class="play">&#9654; Press start</span>
+      </a>
+
+      <a class="card card--flap" href="flappy/index.html">
+        <span class="badge">Game 2</span>
+        <span class="sprite"><img src="flappy/assets/bird.svg" alt="" width="96" height="72"></span>
+        <h2>Flappy Flyer</h2>
+        <span class="level">&#9679; Copper Canyon</span>
+        <p class="blurb">One tap, one flap. Thread the pipes and beat your best score.</p>
+        <span class="play">&#9654; Press start</span>
+      </a>
+    </section>
+
+    <div class="singles">
+      <span>&#9656; Single-file builds &mdash; open directly, works offline:</span>
+      <a href="WebPlatformer.html">WebPlatformer.html</a>
+      <a href="FlappyFlyer.html">FlappyFlyer.html</a>
+    </div>
+
+    <footer class="foot">
+      <span class="coin">&#9679; Insert coin</span>
+      <span>Physics: WAT &rarr; WebAssembly &middot; Art: hand-coded SVG</span>
+    </footer>
   </main>
 </body>
 </html>

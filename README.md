@@ -60,6 +60,7 @@ The SVGs are loaded as images and rendered to the game canvas. No generated imag
 - `tools/smoke_test.js` — headless boot test for all four targets (plain Node, no dependencies).
 - `tools/test_flappy_wasm.js` — Flappy Flyer core behaviour test, including a bot that plays a deterministic 25-second run.
 - `tools/svg_preview.py` — rasterizes rect-only sprite SVGs to PNG for quick visual QA.
+- `tools/pixel_text.py` — renders uppercase text as a 5×7 pixel-art SVG (made the menu title).
 
 The games use their precompiled `.wasm` binaries by default, so they do not need to compile WAT at startup. WABT is loaded from jsDelivr only for the WAT fallback in the multi-file versions.
 
