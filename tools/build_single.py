@@ -110,6 +110,20 @@ def build(name: str, cfg: dict) -> None:
     )
     html = inline_once(html, r'<script src="[^"]+" defer></script>', injected, "main script")
 
+    # Inline any remaining <img> references (pixel-art titles) so the build
+    # stays a single offline-capable file.
+    def inline_img(match: "re.Match[str]") -> str:
+        src = match.group(1)
+        if src.startswith(("data:", "http:", "https:")):
+            return match.group(0)
+        img_path = base_dir / src
+        if not img_path.is_file():
+            raise SystemExit(f"error: {cfg['html']} references missing image {src}")
+        uri = "data:image/svg+xml;base64," + base64.b64encode(img_path.read_bytes()).decode("ascii")
+        return f'<img src="{uri}"'
+
+    html = re.sub(r'<img src="([^"]+)"', inline_img, html)
+
     # Relative links point at files a lone downloaded HTML file won't have.
     html = re.sub(r'href="(?:\./|\.\./)[^"]*"', 'href="#"', html)
 

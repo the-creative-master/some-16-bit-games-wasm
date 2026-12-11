@@ -190,6 +190,8 @@ function pumpFrames(n) {
     check(!html.includes("cdn.jsdelivr.net"), "single-file build has no CDN dependency");
     check(!/<script[^>]+src=/.test(html), "single-file build has no external scripts");
     check(!/<link[^>]+rel="stylesheet"/.test(html), "single-file build has no external stylesheet");
+    const imgSrcs = [...html.matchAll(/<img[^>]+src="([^"]*)"/g)].map((m) => m[1]);
+    check(imgSrcs.every((s) => s.startsWith("data:")), "single-file build inlines every <img>");
   } else {
     check(status.includes("precompiled WebAssembly"), "dev build loads src/game.wasm");
   }

@@ -44,6 +44,8 @@ All game visuals are hand-authored SVG files:
 - `assets/flag.svg` — level finish marker.
 - `flappy/assets/bird.svg` — chunky 16-bit bird.
 - `flappy/assets/pipe.svg` — capped pipe segment; the game draws it flipped for the upper pipe so the cap always meets the gap.
+- `assets/title-greenlight-valley.svg`, `flappy/assets/title-copper-canyon.svg` — pixel-art level titles (generated with `tools/pixel_text.py`).
+- `assets/menu-title.svg` — pixel-art title on the game-select menu.
 
 The SVGs are loaded as images and rendered to the game canvas. No generated images, external sprite packs, or placeholder rectangles are used for the main game characters and objects.
 
@@ -54,7 +56,7 @@ The SVGs are loaded as images and rendered to the game canvas. No generated imag
 - `flappy/src/game.wasm` / `.wat` / `.c` — Flappy Flyer core: bird physics, pipe table in linear memory, LCG gap RNG, collision and scoring.
 - `main.js`, `flappy/main.js` — SVG asset loading, WAT fallback, input, rendering, camera/parallax, and game loops.
 - `index.html`, `flappy/index.html` — game shells.
-- `style.css` — shared responsive interface and game presentation.
+- `style.css` — shared 16-bit interface: dithered backdrop, CRT scanlines, hard-edged panels, pixel-font chrome.
 - `tools/build_single.py` — regenerates the single-file builds from the multi-file sources.
 - `tools/wat2wasm.js` — compiles a `.wat` file to `.wasm` with the `wabt` npm package.
 - `tools/smoke_test.js` — headless boot test for all four targets (plain Node, no dependencies).
