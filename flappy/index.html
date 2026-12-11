@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Flappy Flyer — a 16-bit canyon flapper powered by WebAssembly and WAT.">
+  <title>Flappy Flyer — 16-Bit WASM Game</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="https://cdn.jsdelivr.net/npm/wabt@1.0.37/index.js"></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="../index.html"> <span class="brand-mark">F</span> Flappy Flyer</a>
+      <span class="engine-tag"><span class="dot"></span> WEBASSEMBLY ENGINE</span>
+    </header>
+    <section class="game-panel" aria-label="Flappy Flyer game">
+      <div class="game-heading">
+        <div><p class="eyebrow">16-BIT FLIGHT</p><h1>Copper Canyon</h1></div>
+        <div class="stats"><span>SCORE <b id="score">0</b></span><span>BEST <b id="best">0</b></span></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="game" width="960" height="540" aria-label="Flappy flyer game canvas"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="overlay-card"><p class="eyebrow">A WEBASSEMBLY FLAPPY GAME</p><h2 id="overlay-title">Ready to fly?</h2><p id="overlay-copy">Thread the needle between the pipes — one tap, one flap.</p><button id="start-button" class="primary-button">Start flight</button></div>
+        </div>
+      </div>
+      <div class="game-footer">
+        <span id="status" role="status">Loading WebAssembly…</span>
+        <span class="controls">FLAP <kbd>SPACE</kbd><kbd>W</kbd><kbd>↑</kbd> &nbsp; OR CLICK / TAP</span>
+      </div>
+    </section>
+    <footer><span>Flappy Flyer 1.0</span><span>Physics: WAT → WebAssembly · Rendering: Canvas 2D</span></footer>
+  </main>
+</body>
+</html>

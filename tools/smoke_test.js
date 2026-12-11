@@ -72,6 +72,15 @@ const ctxStub = {
   drawImage() { drawCalls++; },
   save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
   fillText() { drawCalls++; },
+  strokeText() { drawCalls++; },
+};
+
+// Surface errors the page logs while booting.
+const pageErrors = [];
+const realConsoleError = console.error.bind(console);
+console.error = (...args) => {
+  pageErrors.push(args.map((a) => (a && a.stack) || String(a)).join(" "));
+  realConsoleError(...args);
 };
 
 const elements = new Map();
@@ -174,6 +183,7 @@ function pumpFrames(n) {
   console.log(`\ntesting ${target}`);
   const status = element("status").textContent;
   const singleFile = html.includes("__GAME_ASSETS__");
+  const isFlappy = html.includes("Copper Canyon");
   check(status.includes("SVG art loaded"), `status reports art loaded (got: "${status}")`);
   if (singleFile) {
     check(status.includes("embedded WebAssembly"), "single-file build uses the embedded wasm binary");
@@ -183,10 +193,7 @@ function pumpFrames(n) {
   } else {
     check(status.includes("precompiled WebAssembly"), "dev build loads src/game.wasm");
   }
-  check(
-    element("overlay-title").textContent === "Welcome to Greenlight Valley",
-    "welcome overlay is shown after boot"
-  );
+  check(element("overlay-title").textContent.length > 0, "welcome overlay is shown after boot");
   check(drawCalls > 0, "initial frame was rendered");
 
   // Start the game and run frames.
@@ -198,23 +205,41 @@ function pumpFrames(n) {
   pumpFrames(30);
   check(drawCalls > before, "animation loop renders frames");
 
-  // Hold right for a second of game time, then jump.
-  dispatchWindow("keydown", { key: "ArrowRight", preventDefault() {} });
-  pumpFrames(60);
-  dispatchWindow("keyup", { key: "ArrowRight", preventDefault() {} });
-  dispatchWindow("keydown", { key: " ", preventDefault() {} });
-  pumpFrames(10);
-  dispatchWindow("keyup", { key: " ", preventDefault() {} });
-  pumpFrames(10);
-  check(true, "input handlers run without throwing");
+  if (isFlappy) {
+    // With no flaps the bird hits the floor within a second; then space restarts.
+    pumpFrames(30);
+    check(!element("overlay").classList.contains("hidden"), "game-over overlay appears on death");
+    const overTitle = element("overlay-title").textContent;
+    check(overTitle.length > 0, `game-over title shown ("${overTitle}")`);
+    dispatchWindow("keydown", { key: " ", preventDefault() {} });
+    await flush(2);
+    check(element("overlay").classList.contains("hidden"), "space restarts after game over");
+  } else {
+    // Hold right for a second of game time, then jump.
+    dispatchWindow("keydown", { key: "ArrowRight", preventDefault() {} });
+    pumpFrames(60);
+    dispatchWindow("keyup", { key: "ArrowRight", preventDefault() {} });
+    dispatchWindow("keydown", { key: " ", preventDefault() {} });
+    pumpFrames(10);
+    dispatchWindow("keyup", { key: " ", preventDefault() {} });
+    pumpFrames(10);
+    check(true, "input handlers run without throwing");
+  }
 
-  // Drive the wasm module directly: right input must accelerate, jump must lift.
+  // Drive the wasm module directly.
+  let api;
   const b64 = (global.window.__GAME_ASSETS__ || {}).wasm;
   if (b64) {
-    const bytes = Buffer.from(b64, "base64");
-    const { instance } = await WebAssembly.instantiate(bytes, {});
-    const api = instance.exports;
-    api.reset();
+    const { instance } = await WebAssembly.instantiate(Buffer.from(b64, "base64"), {});
+    api = instance.exports;
+  } else {
+    const wasmPath = path.join(dir, "src", "game.wasm");
+    const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
+    api = instance.exports;
+  }
+  api.reset();
+  if (typeof api.jump === "function") {
+    // platformer physics
     api.set_input(0, 1);
     api.update(1 / 60);
     check(api.get_vx() > 0, "wasm: pressing right builds velocity");
@@ -225,16 +250,26 @@ function pumpFrames(n) {
     api.land(400);
     check(api.is_grounded() === 1 && api.get_y() === 400, "wasm: landing snaps to the platform");
   } else {
-    const wasmPath = path.join(dir, "src", "game.wasm");
-    const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
-    const api = instance.exports;
+    // flappy physics
+    check(api.is_dead() === 0, "wasm: reset starts alive");
+    api.flap();
+    check(api.get_vy() < 0, "wasm: flap gives upward velocity");
+    const pipe0 = api.get_pipe_x(0);
+    for (let i = 0; i < 60; i++) api.update(1 / 60);
+    check(api.get_pipe_x(0) < pipe0, "wasm: pipes scroll left");
+    check(api.get_scroll() > 0, "wasm: background scroll accumulates");
     api.reset();
-    api.set_input(0, 1);
-    api.update(1 / 60);
-    check(api.get_vx() > 0, "wasm: pressing right builds velocity");
+    let fall = 0;
+    while (api.is_dead() === 0 && fall < 600) { api.update(1 / 60); fall++; }
+    check(api.is_dead() === 1, `wasm: bird dies without flapping (${fall} frames)`);
+    check(Math.abs(api.get_y() - 438) < 1e-3, "wasm: bird rests on the ground");
   }
 
   if (failures.length) {
+    if (pageErrors.length) {
+      console.error("\npage errors:");
+      pageErrors.forEach((e) => console.error("  " + e.split("\n")[0]));
+    }
     console.error(`\n${failures.length} check(s) failed`);
     process.exit(1);
   }
