@@ -13,17 +13,22 @@
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   let art={},coins=[],api=null,running=false,camera=0,score=0,lastTime=0,elapsed=0,facing=1;
   const goalX=3030;
-  // Single-file builds inject embedded assets via window.__GAME_ASSETS__; the
-  // multi-file development version simply falls back to the relative paths.
-  const EMBED=window.__GAME_ASSETS__||{};
-  const asset=(key,file)=>EMBED[key]||file;
+  const TITLE_INDEX=5; // see the asset manifest in src/game.wat
   function loadSvg(path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Could not load "+path));img.src=path;});}
+  // Art rides inside the wasm module's linear memory (tools/embed_assets.py).
+  function wasmAsset(i){
+    if(!api||typeof api.get_asset_ptr!=="function")throw new Error("WebAssembly module exposes no embedded art");
+    const ptr=api.get_asset_ptr(i),len=api.get_asset_len(i);
+    if(!len)throw new Error("Embedded art missing — run python3 tools/embed_assets.py");
+    const bytes=new Uint8Array(api.memory.buffer,ptr,len);
+    return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new TextDecoder().decode(bytes));
+  }
   async function loadArt(){
-    const [player,coin,tiles,background,flag]=await Promise.all([
-      loadSvg(asset("player","assets/player.svg")),loadSvg(asset("coin","assets/coin.svg")),loadSvg(asset("tiles","assets/tiles.svg")),
-      loadSvg(asset("background","assets/background.svg")),loadSvg(asset("flag","assets/flag.svg"))
-    ]);
+    const uri=[0,1,2,3,4,5].map(wasmAsset);
+    const [player,coin,tiles,background,flag]=await Promise.all(uri.slice(0,5).map(loadSvg));
     art={player,coin,tiles,background,flag};
+    const title=document.querySelector("h1 img");
+    if(title)title.src=uri[TITLE_INDEX];
   }
   function resetGame(){
     api.reset();camera=0;score=0;elapsed=0;
@@ -107,11 +112,10 @@
   }
   async function boot(){
     try{
-      await loadArt();
       let result;
       try{
-        if(EMBED.wasm){
-          result=await WebAssembly.instantiate(Uint8Array.from(atob(EMBED.wasm),ch=>ch.charCodeAt(0)),{});
+        if(window.__WASM__){
+          result=await WebAssembly.instantiate(Uint8Array.from(atob(window.__WASM__),ch=>ch.charCodeAt(0)),{});
           status.textContent="SVG art loaded · embedded WebAssembly binary";
         }else{
           const wasmResponse=await fetch("src/game.wasm");
@@ -129,6 +133,7 @@
         status.textContent="SVG art loaded · WAT fallback compiled in browser";
       }
       api=result.instance.exports;
+      await loadArt();
       resetGame();render(api.get_x(),api.get_y());
       setOverlay("Welcome to Greenlight Valley","Explore the valley, grab every coin, and find the finish flag.","Start adventure");
     }catch(error){

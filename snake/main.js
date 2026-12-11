@@ -5,20 +5,25 @@
   const statusEl=document.getElementById("status"),scoreEl=document.getElementById("score"),bestEl=document.getElementById("best");
   const W=canvas.width,H=canvas.height,CELL=32,COLS=28,ROWS=15,BOARD_X=32,BOARD_Y=44;
   const DIRS={ArrowUp:0,w:0,W:0,ArrowRight:1,d:1,D:1,ArrowDown:2,s:2,S:2,ArrowLeft:3,a:3,A:3};
-  // Single-file builds inject embedded assets via window.__GAME_ASSETS__; the
-  // multi-file development version simply falls back to the relative paths.
-  const EMBED=window.__GAME_ASSETS__||{};
-  const asset=(key,file)=>EMBED[key]||file;
+  const TITLE_INDEX=5; // see the asset manifest in snake/src/game.wat
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   let art={},api=null,running=false,score=0,best=0,lastTime=0,elapsed=0;
   function loadSvg(path){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Could not load "+path));img.src=path;});}
+  // Art rides inside the wasm module's linear memory (tools/embed_assets.py).
+  function wasmAsset(i){
+    if(!api||typeof api.get_asset_ptr!=="function")throw new Error("WebAssembly module exposes no embedded art");
+    const ptr=api.get_asset_ptr(i),len=api.get_asset_len(i);
+    if(!len)throw new Error("Embedded art missing — run python3 tools/embed_assets.py");
+    const bytes=new Uint8Array(api.memory.buffer,ptr,len);
+    return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new TextDecoder().decode(bytes));
+  }
   async function loadArt(){
-    const [segment,head,apple,background,tiles]=await Promise.all([
-      loadSvg(asset("segment","assets/segment.svg")),loadSvg(asset("head","assets/head.svg")),
-      loadSvg(asset("apple","assets/apple.svg")),
-      loadSvg(asset("background","../assets/background.svg")),loadSvg(asset("tiles","../assets/tiles.svg"))
-    ]);
+    const uri=[0,1,2,3,4,5].map(wasmAsset);
+    const [segment,head,apple]=await Promise.all([loadSvg(uri[0]),loadSvg(uri[1]),loadSvg(uri[2])]);
+    const [tiles,background]=await Promise.all([loadSvg(uri[3]),loadSvg(uri[4])]);
     art={segment,head,apple,background,tiles};
+    const title=document.querySelector("h1 img");
+    if(title)title.src=uri[TITLE_INDEX];
   }
   function readBest(){
     try{best=parseInt(localStorage.getItem("snake-best")||"0",10)||0;}catch(e){best=0;}
@@ -135,11 +140,10 @@
   }
   async function boot(){
     try{
-      await loadArt();
       let result;
       try{
-        if(EMBED.wasm){
-          result=await WebAssembly.instantiate(Uint8Array.from(atob(EMBED.wasm),ch=>ch.charCodeAt(0)),{});
+        if(window.__WASM__){
+          result=await WebAssembly.instantiate(Uint8Array.from(atob(window.__WASM__),ch=>ch.charCodeAt(0)),{});
           statusEl.textContent="SVG art loaded · embedded WebAssembly binary";
         }else{
           const wasmResponse=await fetch("src/game.wasm");
@@ -157,6 +161,7 @@
         statusEl.textContent="SVG art loaded · WAT fallback compiled in browser";
       }
       api=result.instance.exports;
+      await loadArt();
       resetGame();readBest();render();
       setOverlay("Ready to slither?","Eat the apples — mind the hedge and your own tail. Arrow keys or WASD to steer.","Start snake");
     }catch(error){

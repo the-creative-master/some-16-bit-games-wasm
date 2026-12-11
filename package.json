@@ -1,11 +1,12 @@
 {
   "name": "some-16-bit-games-wasm",
   "version": "1.0.0",
-  "description": "Two 16-bit-style browser games (platformer + flappy) with physics cores written in WebAssembly Text Format (WAT) and hand-coded SVG artwork.",
+  "description": "Three 16-bit-style browser games (platformer + flappy + snake) with physics cores written in WebAssembly Text Format (WAT) and hand-coded SVG artwork packed inside the wasm binaries.",
   "private": true,
   "scripts": {
     "preview": "python3 tools/preview_server.py",
     "build": "python3 tools/build_single.py",
+    "embed": "python3 tools/embed_assets.py",
     "build:wasm": "node tools/wat2wasm.js flappy/src/game.wat",
     "test": "node tools/smoke_test.js WebPlatformer.html && node tools/smoke_test.js FlappyFlyer.html && node tools/smoke_test.js Snake.html && node tools/smoke_test.js index.html && node tools/smoke_test.js flappy/index.html && node tools/smoke_test.js snake/index.html && node tools/test_flappy_wasm.js && node tools/test_snake_wasm.js"
   },

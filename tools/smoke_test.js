@@ -112,8 +112,13 @@ class ImageStub {
     let bytes = null;
     try {
       if (value.startsWith("data:")) {
-        const b64 = value.slice(value.indexOf(",") + 1);
-        bytes = Buffer.from(b64, "base64");
+        const comma = value.indexOf(",");
+        const meta = value.slice(0, comma);
+        const payload = value.slice(comma + 1);
+        // Browsers accept both encodings: base64 and percent-encoded text.
+        bytes = meta.includes("base64")
+          ? Buffer.from(payload, "base64")
+          : Buffer.from(decodeURIComponent(payload), "utf8");
       } else {
         bytes = fs.readFileSync(path.resolve(dir, value));
       }
@@ -136,7 +141,10 @@ const rafQueue = [];
 const windowListeners = new Map();
 
 global.window = globalThis;
-global.document = { getElementById: element };
+global.document = {
+  getElementById: element,
+  querySelector: (sel) => (sel === "h1 img" ? element("title-img") : null),
+};
 global.Image = ImageStub;
 global.performance = { now: () => clock };
 global.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
@@ -185,7 +193,7 @@ function pumpFrames(n) {
 
   console.log(`\ntesting ${target}`);
   const status = element("status").textContent;
-  const singleFile = html.includes("__GAME_ASSETS__");
+  const singleFile = html.includes("__WASM__");
   const isFlappy = html.includes("Copper Canyon");
   const isSnake = html.includes("Apple Orchard");
   check(status.includes("SVG art loaded"), `status reports art loaded (got: "${status}")`);
@@ -195,12 +203,19 @@ function pumpFrames(n) {
     check(!/<script[^>]+src=/.test(html), "single-file build has no external scripts");
     check(!/<link[^>]+rel="stylesheet"/.test(html), "single-file build has no external stylesheet");
     const imgSrcs = [...html.matchAll(/<img[^>]+src="([^"]*)"/g)].map((m) => m[1]);
-    check(imgSrcs.every((s) => s.startsWith("data:")), "single-file build inlines every <img>");
+    check(
+      !/url\(data:image/.test(html) && imgSrcs.length === 0,
+      "single file carries no SVG data-URIs in markup or styles (titles come from wasm)",
+    );
   } else {
     check(status.includes("precompiled WebAssembly"), "dev build loads src/game.wasm");
   }
   check(element("overlay-title").textContent.length > 0, "welcome overlay is shown after boot");
   check(drawCalls > 0, "initial frame was rendered");
+  check(
+    String(element("title-img").src || "").startsWith("data:image/svg+xml"),
+    "pixel title decoded from wasm art and assigned at boot",
+  );
 
   // Start the game and run frames.
   element("start-button").dispatch("click", {});
@@ -243,7 +258,7 @@ function pumpFrames(n) {
 
   // Drive the wasm module directly.
   let api;
-  const b64 = (global.window.__GAME_ASSETS__ || {}).wasm;
+  const b64 = global.window.__WASM__;
   if (b64) {
     const { instance } = await WebAssembly.instantiate(Buffer.from(b64, "base64"), {});
     api = instance.exports;
