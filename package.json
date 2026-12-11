@@ -4,6 +4,7 @@
   "description": "Two 16-bit-style browser games (platformer + flappy) with physics cores written in WebAssembly Text Format (WAT) and hand-coded SVG artwork.",
   "private": true,
   "scripts": {
+    "preview": "python3 tools/preview_server.py",
     "build": "python3 tools/build_single.py",
     "build:wasm": "node tools/wat2wasm.js flappy/src/game.wat",
     "test": "node tools/smoke_test.js WebPlatformer.html && node tools/smoke_test.js FlappyFlyer.html && node tools/smoke_test.js index.html && node tools/smoke_test.js flappy/index.html && node tools/test_flappy_wasm.js"

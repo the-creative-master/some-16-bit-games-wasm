@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Pick a 16-bit WebAssembly game: WebPlatformer or Flappy Flyer.">
+  <title>16-Bit WASM Games — Pick a game</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:26px}
+    .game-card{display:block;padding:26px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#17263a,#101a2a);color:var(--text);text-decoration:none;box-shadow:0 24px 80px #0005;transition:transform .15s,border-color .15s}
+    .game-card:hover{transform:translateY(-3px);border-color:#3f5a7a}
+    .game-card h2{margin:8px 0 6px;font-size:24px;letter-spacing:-.5px;line-height:1.2}
+    .game-card p:not(.eyebrow){color:#b6c7d9;margin:0}
+    .card-tag{display:inline-block;margin-top:16px;padding:7px 14px;border-radius:8px;background:var(--mint);color:#10251d;font-size:11px;font-weight:850;letter-spacing:.8px}
+    .sub-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:24px;font-size:11px;letter-spacing:.6px;color:var(--muted);font-weight:800}
+    .sub-links a{color:var(--mint);text-decoration:none;font-weight:800}
+    .sub-links a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="games.html"> <span class="brand-mark">W</span> 16-Bit WASM Games</a>
+      <span class="engine-tag"><span class="dot"></span> WEBASSEMBLY ARCADE</span>
+    </header>
+    <section>
+      <p class="eyebrow" style="margin-top:34px">PICK A GAME</p>
+      <h1>Two games, zero build steps</h1>
+      <div class="game-grid">
+        <a class="game-card" href="index.html">
+          <p class="eyebrow">16-BIT ADVENTURE</p>
+          <h2>WebPlatformer — Greenlight Valley</h2>
+          <p>Run, jump, collect coins, and reach the flag. Physics in WebAssembly, art in hand-coded SVG.</p>
+          <span class="card-tag">PLAY →</span>
+        </a>
+        <a class="game-card" href="flappy/index.html">
+          <p class="eyebrow">16-BIT FLIGHT</p>
+          <h2>Flappy Flyer — Copper Canyon</h2>
+          <p>One tap, one flap. Thread the pipes and beat your best score. Physics in WebAssembly.</p>
+          <span class="card-tag">PLAY →</span>
+        </a>
+      </div>
+      <div class="sub-links">
+        <span>SINGLE-FILE BUILDS — OPEN DIRECTLY, WORK OFFLINE:</span>
+        <a href="WebPlatformer.html">WebPlatformer.html ↓</a>
+        <a href="FlappyFlyer.html">FlappyFlyer.html ↓</a>
+      </div>
+    </section>
+    <footer><span>16-Bit WASM Games</span><span>Physics: WAT → WebAssembly · Rendering: Canvas 2D</span></footer>
+  </main>
+</body>
+</html>

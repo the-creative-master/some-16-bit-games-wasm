@@ -99,10 +99,10 @@ node tools/test_flappy_wasm.js          # Flappy Flyer core alone
 For example, with Python installed:
 
 ```bash
-python -m http.server 8000
+python tools/preview_server.py        # or: npm run preview
 ```
 
-Then visit `http://localhost:8000` for the platformer and `http://localhost:8000/flappy/` for Flappy Flyer.
+Then visit `http://localhost:8000` — the root opens a game menu (`games.html`) linking to both games and their single-file builds. Plain `python -m http.server 8000` also works: the platformer sits at `/` and Flappy Flyer at `/flappy/`.
 
 You can also use any static hosting provider that serves the repository over HTTPS.
 
