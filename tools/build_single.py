@@ -10,7 +10,7 @@ Usage:
     python3 tools/build_single.py flappy       # build one game
 
 Outputs (repository root):
-    WebPlatformer.html, FlappyFlyer.html
+    WebPlatformer.html, FlappyFlyer.html, Snake.html
 """
 
 from __future__ import annotations
@@ -45,6 +45,18 @@ GAMES = {
         "assets": {
             "bird": "flappy/assets/bird.svg",
             "pipe": "flappy/assets/pipe.svg",
+            "tiles": "assets/tiles.svg",
+            "background": "assets/background.svg",
+        },
+    },
+    "snake": {
+        "html": "snake/index.html",
+        "output": "Snake.html",
+        "wasm": "snake/src/game.wasm",
+        "assets": {
+            "segment": "snake/assets/segment.svg",
+            "head": "snake/assets/head.svg",
+            "apple": "snake/assets/apple.svg",
             "tiles": "assets/tiles.svg",
             "background": "assets/background.svg",
         },

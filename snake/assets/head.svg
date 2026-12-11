@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Snake head, authored facing right; the game rotates it to match direction. -->
+  <rect width="32" height="32" fill="#1f7a33"/>
+  <rect x="2" y="2" width="28" height="28" fill="#4fc357"/>
+  <rect x="4" y="4" width="10" height="6" fill="#7ee563"/>
+  <rect x="19" y="7" width="8" height="8" fill="#ffffff"/>
+  <rect x="23" y="9" width="4" height="6" fill="#10251d"/>
+  <rect x="29" y="15" width="3" height="3" fill="#ff5a4d"/>
+  <rect x="29" y="19" width="3" height="2" fill="#c22b1f"/>
+</svg>

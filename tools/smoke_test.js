@@ -73,6 +73,9 @@ const ctxStub = {
   save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
   fillText() { drawCalls++; },
   strokeText() { drawCalls++; },
+  beginPath() {}, moveTo() {}, lineTo() {},
+  stroke() { drawCalls++; },
+  strokeRect() { drawCalls++; },
 };
 
 // Surface errors the page logs while booting.
@@ -184,6 +187,7 @@ function pumpFrames(n) {
   const status = element("status").textContent;
   const singleFile = html.includes("__GAME_ASSETS__");
   const isFlappy = html.includes("Copper Canyon");
+  const isSnake = html.includes("Apple Orchard");
   check(status.includes("SVG art loaded"), `status reports art loaded (got: "${status}")`);
   if (singleFile) {
     check(status.includes("embedded WebAssembly"), "single-file build uses the embedded wasm binary");
@@ -207,7 +211,16 @@ function pumpFrames(n) {
   pumpFrames(30);
   check(drawCalls > before, "animation loop renders frames");
 
-  if (isFlappy) {
+  if (isSnake) {
+    // With no steering the snake runs straight into the hedge (~3.2s), then space restarts.
+    pumpFrames(240);
+    check(!element("overlay").classList.contains("hidden"), "game-over overlay appears on death");
+    const overTitle = element("overlay-title").textContent;
+    check(overTitle.length > 0, `game-over title shown ("${overTitle}")`);
+    dispatchWindow("keydown", { key: " ", preventDefault() {} });
+    await flush(2);
+    check(element("overlay").classList.contains("hidden"), "space restarts after game over");
+  } else if (isFlappy) {
     // With no flaps the bird hits the floor within a second; then space restarts.
     pumpFrames(30);
     check(!element("overlay").classList.contains("hidden"), "game-over overlay appears on death");
@@ -251,6 +264,19 @@ function pumpFrames(n) {
     check(api.get_y() < y0, "wasm: jump moves the player up");
     api.land(400);
     check(api.is_grounded() === 1 && api.get_y() === 400, "wasm: landing snaps to the platform");
+  } else if (typeof api.turn === "function") {
+    // snake rules
+    check(api.is_alive() === 1 && api.get_length() === 3, "wasm: reset starts alive with length 3");
+    check(api.get_segment(0) === (4 | (7 << 8)), "wasm: tail starts at (4,7)");
+    api.update(0.16);
+    check(api.get_segment(2) === (7 | (7 << 8)), "wasm: one tick moves the head to (7,7)");
+    api.turn(3); // reverse of the initial rightward heading → rejected
+    api.update(0.16);
+    check(api.get_segment(2) === (8 | (7 << 8)), "wasm: 180-degree reversal rejected");
+    api.reset();
+    let run = 0;
+    while (api.is_alive() === 1 && run < 40) { api.update(0.16); run++; }
+    check(api.is_alive() === 0, `wasm: running into the hedge is fatal (${run} ticks)`);
   } else {
     // flappy physics
     check(api.is_dead() === 0, "wasm: reset starts alive");

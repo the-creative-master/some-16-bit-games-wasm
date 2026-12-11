@@ -66,6 +66,7 @@
     .level{font-size:12px;letter-spacing:3px}
     .card--plat .level{color:var(--mint)}
     .card--flap .level{color:var(--gold)}
+    .card--snake .level{color:#ff6b52}
     .blurb{margin:2px 0 0;font-size:12.5px;line-height:1.7;color:#b6c7d9}
     .play{
       margin-top:auto;align-self:flex-start;padding:11px 18px;font:inherit;font-size:13px;letter-spacing:2px;
@@ -73,6 +74,7 @@
     }
     .card--plat .play{background:var(--mint)}
     .card--flap .play{background:var(--gold);color:#2a1d05}
+    .card--snake .play{background:#ff6b52;color:#2b0906}
     .singles{
       margin-top:26px;padding:14px 16px;border:2px dashed #50627a;
       font-size:11.5px;letter-spacing:1.5px;color:var(--muted);
@@ -125,12 +127,22 @@
         <p class="blurb">One tap, one flap. Thread the pipes and beat your best score.</p>
         <span class="play">&#9654; Press start</span>
       </a>
+
+      <a class="card card--snake" href="snake/index.html">
+        <span class="badge">Game 3</span>
+        <span class="sprite"><img src="snake/assets/head.svg" alt="" width="72" height="72"><img src="snake/assets/apple.svg" alt="" width="60" height="60"></span>
+        <h2>Snake</h2>
+        <span class="level">&#9679; Apple Orchard</span>
+        <p class="blurb">Eat every apple you can reach — mind the hedge and your own tail.</p>
+        <span class="play">&#9654; Press start</span>
+      </a>
     </section>
 
     <div class="singles">
       <span>&#9656; Single-file builds &mdash; open directly, works offline:</span>
       <a href="WebPlatformer.html">WebPlatformer.html</a>
       <a href="FlappyFlyer.html">FlappyFlyer.html</a>
+      <a href="Snake.html">Snake.html</a>
     </div>
 
     <footer class="foot">
