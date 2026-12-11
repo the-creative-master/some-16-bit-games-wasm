@@ -62,6 +62,12 @@ function makeClassList() {
     add: (c) => set.add(c),
     remove: (c) => set.delete(c),
     contains: (c) => set.has(c),
+    toggle: (c, force) => {
+      const want = force === undefined ? !set.has(c) : !!force;
+      if (want) set.add(c);
+      else set.delete(c);
+      return want;
+    },
   };
 }
 
@@ -105,6 +111,8 @@ function element(id) {
 }
 // The page starts with the overlay visible (no "hidden" class).
 element("overlay");
+// The crafting bench starts hidden (minecraft/index.html markup).
+element("craft").classList.add("hidden");
 
 class ImageStub {
   set src(value) {
@@ -190,12 +198,18 @@ function pumpFrames(n) {
     }
   }
   await flush();
+  // Boot (wasm instantiate + art decode) can take a variable amount of time
+  // under load — wait up to 3s of wall clock for the page to report readiness.
+  const bootDeadline = Date.now() + 3000;
+  while (!element("status").textContent && Date.now() < bootDeadline) await flush(4);
+  await flush(2);
 
   console.log(`\ntesting ${target}`);
   const status = element("status").textContent;
   const singleFile = html.includes("__WASM__");
   const isFlappy = html.includes("Copper Canyon");
   const isSnake = html.includes("Apple Orchard");
+  const isMinecraft = html.includes("16-BIT MINING");
   check(status.includes("SVG art loaded"), `status reports art loaded (got: "${status}")`);
   if (singleFile) {
     check(status.includes("embedded WebAssembly"), "single-file build uses the embedded wasm binary");
@@ -244,6 +258,22 @@ function pumpFrames(n) {
     dispatchWindow("keydown", { key: " ", preventDefault() {} });
     await flush(2);
     check(element("overlay").classList.contains("hidden"), "space restarts after game over");
+  } else if (isMinecraft) {
+    // Open the crafting bench, pick a recipe, close it — then walk and swing.
+    dispatchWindow("keydown", { key: "c", preventDefault() {} });
+    check(!element("craft").classList.contains("hidden"), "c opens the crafting bench");
+    dispatchWindow("keydown", { key: "ArrowDown", preventDefault() {} });
+    dispatchWindow("keydown", { key: "Enter", preventDefault() {} });
+    dispatchWindow("keydown", { key: "c", preventDefault() {} });
+    check(element("craft").classList.contains("hidden"), "c closes the crafting bench");
+    dispatchWindow("keydown", { key: "ArrowRight", preventDefault() {} });
+    pumpFrames(60);
+    dispatchWindow("keyup", { key: "ArrowRight", preventDefault() {} });
+    dispatchWindow("keydown", { key: " ", preventDefault() {} });
+    pumpFrames(10);
+    dispatchWindow("keyup", { key: " ", preventDefault() {} });
+    dispatchWindow("keydown", { key: "e", preventDefault() {} });
+    check(true, "crafting, movement and swing run without throwing");
   } else {
     // Hold right for a second of game time, then jump.
     dispatchWindow("keydown", { key: "ArrowRight", preventDefault() {} });
@@ -292,6 +322,39 @@ function pumpFrames(n) {
     let run = 0;
     while (api.is_alive() === 1 && run < 40) { api.update(0.16); run++; }
     check(api.is_alive() === 0, `wasm: running into the hedge is fatal (${run} ticks)`);
+  } else if (typeof api.swing === "function") {
+    // minecraft / minicraft survival
+    check(api.is_alive() === 1 && api.get_hp() === 10, "wasm: reset starts alive with 10 hp");
+    check(api.get_tile(64, 64) === 2, "wasm: spawn clearing is grass");
+    check(api.get_tile(0, 0) === 0, "wasm: the map edge is water");
+    api.set_input(1, 0, 0, 0);
+    for (let i = 0; i < 60; i++) api.update(1 / 60);
+    api.set_input(0, 0, 0, 0);
+    check(api.get_dir() === 1, "wasm: walking left faces left");
+    // find a tree near spawn and chop it down with bare hands
+    let tx = -1, ty = -1;
+    outer: for (let r = 1; r < 40; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = 64 + dx, y = 64 + dy;
+          if (x < 1 || y < 1 || x > 126 || y > 126) continue;
+          if (api.get_tile(x, y) === 4) { tx = x; ty = y; break outer; }
+        }
+      }
+    }
+    check(tx > 0, "wasm: a tree grows near spawn");
+    const f32 = new Float32Array(api.memory.buffer);
+    f32[16388 / 4] = tx * 8 - 4;      // stand west of the tree
+    f32[16392 / 4] = ty * 8 + 4;
+    new Int32Array(api.memory.buffer)[16396 / 4] = 3; // face right
+    for (let k = 0; k < 5; k++) {
+      api.swing();
+      for (let i = 0; i < 20; i++) api.update(1 / 60);
+    }
+    check(api.get_tile(tx, ty) === 2 && api.get_inv(0) === 5,
+      "wasm: bare hands fell a tree in five hits (5 wood)");
+    check(api.get_score() > 0, "wasm: survival time counts up");
   } else {
     // flappy physics
     check(api.is_dead() === 0, "wasm: reset starts alive");

@@ -11,7 +11,7 @@ Usage:
     python3 tools/build_single.py flappy       # build one game
 
 Outputs (repository root):
-    WebPlatformer.html, FlappyFlyer.html, Snake.html
+    WebPlatformer.html, FlappyFlyer.html, Snake.html, Minecraft.html
 """
 
 from __future__ import annotations
@@ -42,6 +42,11 @@ GAMES = {
         "html": "snake/index.html",
         "output": "Snake.html",
         "wasm": "snake/src/game.wasm",
+    },
+    "minecraft": {
+        "html": "minecraft/index.html",
+        "output": "Minecraft.html",
+        "wasm": "minecraft/src/game.wasm",
     },
 }
 
