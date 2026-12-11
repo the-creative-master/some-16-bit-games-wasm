@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+/**
+ * Headless smoke test for the game HTML.
+ *
+ * Boots the page in a minimal DOM stub, waits for WebAssembly + SVG art to
+ * load, presses Start, runs a few animation frames, and exercises the
+ * embedded physics module directly. No dependencies.
+ *
+ * Usage:
+ *   node tools/smoke_test.js                 # tests WebPlatformer.html
+ *   node tools/smoke_test.js index.html       # tests the multi-file version
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.resolve(__dirname, "..");
+const target = process.argv[2] || "WebPlatformer.html";
+const htmlPath = path.resolve(ROOT, target);
+const dir = path.dirname(htmlPath);
+
+if (!fs.existsSync(htmlPath)) {
+  console.error(`FAIL: ${target} not found — run tools/build_single.py first`);
+  process.exit(1);
+}
+
+const html = fs.readFileSync(htmlPath, "utf8");
+
+/* ---------- collect the scripts to execute ---------- */
+
+const scripts = [];
+const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+let m;
+while ((m = scriptRe.exec(html))) {
+  if (/\bsrc\s*=/.test(m[1])) continue; // external (WABT CDN, main.js, ...)
+  scripts.push({ label: `${target} inline script`, code: m[2] });
+}
+if (scripts.length === 0) {
+  const mainJs = path.join(dir, "main.js");
+  if (!fs.existsSync(mainJs)) {
+    console.error("FAIL: no inline scripts and no main.js next to the target");
+    process.exit(1);
+  }
+  scripts.push({ label: "main.js", code: fs.readFileSync(mainJs, "utf8") });
+}
+
+/* ---------- DOM / browser stubs ---------- */
+
+const failures = [];
+function check(cond, msg) {
+  if (cond) console.log(`  ok  ${msg}`);
+  else {
+    console.log(`  FAIL ${msg}`);
+    failures.push(msg);
+  }
+}
+
+function makeClassList() {
+  const set = new Set();
+  return {
+    add: (c) => set.add(c),
+    remove: (c) => set.delete(c),
+    contains: (c) => set.has(c),
+  };
+}
+
+let drawCalls = 0;
+const ctxStub = {
+  createLinearGradient: () => ({ addColorStop() {} }),
+  fillRect() { drawCalls++; },
+  drawImage() { drawCalls++; },
+  save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
+  fillText() { drawCalls++; },
+};
+
+const elements = new Map();
+function element(id) {
+  if (!elements.has(id)) {
+    elements.set(id, {
+      id,
+      textContent: "",
+      classList: makeClassList(),
+      listeners: {},
+      addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+      dispatch(type, ev) { (this.listeners[type] || []).forEach((fn) => fn(ev)); },
+      width: 960,
+      height: 540,
+      getContext: (kind) => (kind === "2d" ? ctxStub : null),
+    });
+  }
+  return elements.get(id);
+}
+// The page starts with the overlay visible (no "hidden" class).
+element("overlay");
+
+class ImageStub {
+  set src(value) {
+    this._src = value;
+    let bytes = null;
+    try {
+      if (value.startsWith("data:")) {
+        const b64 = value.slice(value.indexOf(",") + 1);
+        bytes = Buffer.from(b64, "base64");
+      } else {
+        bytes = fs.readFileSync(path.resolve(dir, value));
+      }
+    } catch (err) {
+      queueMicrotask(() => this.onerror && this.onerror(err));
+      return;
+    }
+    const text = bytes.toString("utf8", 0, Math.min(bytes.length, 200)).trimStart();
+    if (!text.startsWith("<") || !text.includes("svg")) {
+      queueMicrotask(() => this.onerror(new Error(`not an SVG: ${value.slice(0, 60)}`)));
+      return;
+    }
+    queueMicrotask(() => this.onload && this.onload());
+  }
+  get src() { return this._src; }
+}
+
+let clock = 0;
+const rafQueue = [];
+const windowListeners = new Map();
+
+global.window = globalThis;
+global.document = { getElementById: element };
+global.Image = ImageStub;
+global.performance = { now: () => clock };
+global.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
+global.location = { reload() {} };
+global.addEventListener = (type, fn) => {
+  (windowListeners.get(type) || windowListeners.set(type, []).get(type)).push(fn);
+};
+global.removeEventListener = () => {};
+global.fetch = async (url) => {
+  const p = path.resolve(dir, url);
+  if (!fs.existsSync(p)) return { ok: false, status: 404 };
+  const buf = fs.readFileSync(p);
+  return {
+    ok: true,
+    status: 200,
+    arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+  };
+};
+function dispatchWindow(type, ev) {
+  (windowListeners.get(type) || []).forEach((fn) => fn(ev));
+}
+async function flush(rounds = 12) {
+  for (let i = 0; i < rounds; i++) await new Promise((r) => setImmediate(r));
+}
+function pumpFrames(n) {
+  for (let i = 0; i < n; i++) {
+    clock += 1000 / 60;
+    const queue = rafQueue.splice(0, rafQueue.length);
+    queue.forEach((fn) => fn(clock));
+  }
+}
+
+/* ---------- run the page ---------- */
+
+(async () => {
+  for (const s of scripts) {
+    try {
+      // eslint-disable-next-line no-new-func
+      new Function(s.code)();
+    } catch (err) {
+      console.error(`FAIL: threw while evaluating ${s.label}:`, err);
+      process.exit(1);
+    }
+  }
+  await flush();
+
+  console.log(`\ntesting ${target}`);
+  const status = element("status").textContent;
+  const singleFile = html.includes("__GAME_ASSETS__");
+  check(status.includes("SVG art loaded"), `status reports art loaded (got: "${status}")`);
+  if (singleFile) {
+    check(status.includes("embedded WebAssembly"), "single-file build uses the embedded wasm binary");
+    check(!html.includes("cdn.jsdelivr.net"), "single-file build has no CDN dependency");
+    check(!/<script[^>]+src=/.test(html), "single-file build has no external scripts");
+    check(!/<link[^>]+rel="stylesheet"/.test(html), "single-file build has no external stylesheet");
+  } else {
+    check(status.includes("precompiled WebAssembly"), "dev build loads src/game.wasm");
+  }
+  check(
+    element("overlay-title").textContent === "Welcome to Greenlight Valley",
+    "welcome overlay is shown after boot"
+  );
+  check(drawCalls > 0, "initial frame was rendered");
+
+  // Start the game and run frames.
+  element("start-button").dispatch("click", {});
+  await flush(2);
+  check(element("overlay").classList.contains("hidden"), "overlay hides when the game starts");
+
+  const before = drawCalls;
+  pumpFrames(30);
+  check(drawCalls > before, "animation loop renders frames");
+
+  // Hold right for a second of game time, then jump.
+  dispatchWindow("keydown", { key: "ArrowRight", preventDefault() {} });
+  pumpFrames(60);
+  dispatchWindow("keyup", { key: "ArrowRight", preventDefault() {} });
+  dispatchWindow("keydown", { key: " ", preventDefault() {} });
+  pumpFrames(10);
+  dispatchWindow("keyup", { key: " ", preventDefault() {} });
+  pumpFrames(10);
+  check(true, "input handlers run without throwing");
+
+  // Drive the wasm module directly: right input must accelerate, jump must lift.
+  const b64 = (global.window.__GAME_ASSETS__ || {}).wasm;
+  if (b64) {
+    const bytes = Buffer.from(b64, "base64");
+    const { instance } = await WebAssembly.instantiate(bytes, {});
+    const api = instance.exports;
+    api.reset();
+    api.set_input(0, 1);
+    api.update(1 / 60);
+    check(api.get_vx() > 0, "wasm: pressing right builds velocity");
+    const y0 = api.get_y();
+    api.jump();
+    api.update(1 / 60);
+    check(api.get_y() < y0, "wasm: jump moves the player up");
+    api.land(400);
+    check(api.is_grounded() === 1 && api.get_y() === 400, "wasm: landing snaps to the platform");
+  } else {
+    const wasmPath = path.join(dir, "src", "game.wasm");
+    const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
+    const api = instance.exports;
+    api.reset();
+    api.set_input(0, 1);
+    api.update(1 / 60);
+    check(api.get_vx() > 0, "wasm: pressing right builds velocity");
+  }
+
+  if (failures.length) {
+    console.error(`\n${failures.length} check(s) failed`);
+    process.exit(1);
+  }
+  console.log("\nall checks passed");
+})().catch((err) => {
+  console.error("FAIL: unhandled error:", err);
+  process.exit(1);
+});
