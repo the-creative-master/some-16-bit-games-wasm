@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Minecraft — a Minicraft-style top-down survival game powered by WebAssembly and WAT.">
+  <title>Minecraft — 16-Bit WASM Game</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* page-local: crafting panel + super-pixelated canvas */
+    canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+    .craft-card{width:min(470px,calc(100% - 32px));text-align:left}
+    .recipe{
+      margin:6px 0;padding:7px 10px;border:2px solid #26364b;background:#0d1626;
+      color:#b6c7d9;font:700 12px/1.4 "Courier New",ui-monospace,monospace;
+      letter-spacing:1px;text-transform:uppercase;
+    }
+    .recipe.sel{border-color:#4fc357;color:#4fc357;box-shadow:3px 3px 0 var(--shadow)}
+    .recipe.owned{opacity:.5;border-color:#3a4a63;color:#7d8ea6}
+    .recipe b{color:var(--gold);font-weight:700}
+    .craft-hint{margin-top:10px;font-size:10px;color:#9aacc3;letter-spacing:1px;text-align:center}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/wabt@1.0.37/index.js"></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="../games.html"> <span class="brand-mark">M</span> Minecraft</a>
+      <span class="engine-tag"><span class="dot"></span> WEBASSEMBLY ENGINE</span>
+    </header>
+
+    <section class="game-panel" aria-label="Minecraft game">
+      <div class="game-heading">
+        <div><p class="eyebrow">16-BIT MINING</p><h1><img alt="Minecraft" width="432" height="64"></h1></div>
+        <div class="stats"><span>SURVIVED <b id="score">0:00</b></span><span>BEST <b id="best">0:00</b></span></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="game" width="192" height="108" aria-label="Minecraft game canvas"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <p class="eyebrow">A WEBASSEMBLY SURVIVAL GAME</p>
+            <h2 id="overlay-title">Ready to mine?</h2>
+            <p id="overlay-copy">Punch trees for wood, craft tools, mine rock — and survive the zombies that rise at night.</p>
+            <button id="start-button" class="primary-button">Start digging</button>
+          </div>
+        </div>
+        <div id="craft" class="overlay hidden">
+          <div class="overlay-card craft-card">
+            <p class="eyebrow">CRAFTING &middot; MINICRAFT STYLE</p>
+            <p class="recipe" id="recipe-0"><b>WOOD AXE</b> &mdash; 5 WOOD &middot; chops trees faster</p>
+            <p class="recipe" id="recipe-1"><b>WOOD PICKAXE</b> &mdash; 5 WOOD &middot; mines stone</p>
+            <p class="recipe" id="recipe-2"><b>WOOD SWORD</b> &mdash; 5 WOOD &middot; slays zombies</p>
+            <p class="recipe" id="recipe-3"><b>STONE PICKAXE</b> &mdash; 5 WOOD + 5 ROCK &middot; mines faster</p>
+            <p class="recipe" id="recipe-4"><b>STONE SWORD</b> &mdash; 5 WOOD + 5 ROCK &middot; one-hit kills</p>
+            <p class="craft-hint">&uarr;&darr; SELECT &middot; ENTER CRAFT &middot; C CLOSE</p>
+          </div>
+        </div>
+      </div>
+      <div class="game-footer">
+        <span id="status" role="status">Loading WebAssembly&hellip;</span>
+        <span class="controls">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / ARROWS &middot; SWING <kbd>SPACE</kbd> &middot; EAT <kbd>E</kbd> &middot; CRAFT <kbd>C</kbd> &middot; TOOLS <kbd>1</kbd>&ndash;<kbd>4</kbd></span>
+      </div>
+    </section>
+
+    <footer><span>Minecraft 1.0</span><span>Physics: WAT &rarr; WebAssembly &middot; Rendering: Canvas 2D &middot; 192&times;108</span></footer>
+  </main>
+</body>
+</html>

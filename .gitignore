@@ -1,3 +1,9 @@
+# Dependencies (wabt, used to compile .wat -> .wasm)
+node_modules/
+
+# Python bytecode
+__pycache__/
+
 # Cache files, generates by Zephir
 .temp/
 .libs/
